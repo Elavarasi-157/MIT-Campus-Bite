@@ -1,4 +1,35 @@
 'use strict';
+function initSubtleSnowfall(){
+ if(typeof window==='undefined'||typeof document==='undefined'||typeof window.matchMedia!=='function')return;
+ if(typeof window.requestAnimationFrame!== 'function')return;
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const body=document.body;
+ if(!body?.appendChild||typeof document.createElement!== 'function')return;
+ let canvas=document.getElementById('campus-snowfall');
+ if(!canvas){canvas=document.createElement('canvas');canvas.id='campus-snowfall';canvas.setAttribute('aria-hidden','true')}
+ const context=typeof canvas.getContext==='function'?canvas.getContext('2d'):null;
+ if(!context)return;
+ if(!canvas.parentNode)body.appendChild(canvas);
+ let particles=[],width=0,height=0,dpr=1,frame=0,resizeTimer=0;
+ const count=()=>window.innerWidth<700?18:32;
+ function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,1.5);width=window.innerWidth;height=window.innerHeight;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=width+'px';canvas.style.height=height+'px';context.setTransform(dpr,0,0,dpr,0,0);
+  particles=Array.from({length:count()},(_,i)=>({x:Math.random()*width,y:(i/count()*height)+Math.random()*40,r:.55+Math.random()*1.15,v:.12+Math.random()*.22,a:.12+Math.random()*.18,sway:Math.random()*Math.PI*2}));
+ }
+ function draw(){
+  context.clearRect(0,0,width,height);
+  for(const p of particles){p.y+=p.v;p.sway+=.006;p.x+=Math.sin(p.sway)*.08;
+   if(p.y>height+4){p.y=-4;p.x=Math.random()*width}
+   if(p.x<-4)p.x=width+4;if(p.x>width+4)p.x=-4;
+   context.beginPath();context.arc(p.x,p.y,p.r,0,Math.PI*2);context.fillStyle='rgba(255,255,255,'+p.a+')';context.fill()}
+  frame=requestAnimationFrame(draw);
+ }
+ resize();draw();
+ if(typeof window.addEventListener==='function')window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,150)},{passive:true});
+ if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.hidden){if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=0}else if(!frame)draw()},{passive:true});
+}
+initSubtleSnowfall();
 const app=document.getElementById('app'), DB='campusbite:v1', SESSION='campusbite:session', TIMEZONE='Asia/Kolkata';
 let storageLimited=false;
 function safeStorage(kind){
