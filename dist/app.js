@@ -15,7 +15,7 @@ function initSubtleSnowfall(){
  function resize(){
   dpr=Math.min(window.devicePixelRatio||1,1.5);width=window.innerWidth;height=window.innerHeight;
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width=width+'px';canvas.style.height=height+'px';context.setTransform(dpr,0,0,dpr,0,0);
-  particles=Array.from({length:count()},(_,i)=>({x:Math.random()*width,y:(i/count()*height)+Math.random()*40,r:.6+Math.random()*1.05,v:.09+Math.random()*.16,a:.14+Math.random()*.2,sway:Math.random()*Math.PI*2}));
+  particles=Array.from({length:count()},(_,i)=>({x:Math.random()*width,y:(i/count()*height)+Math.random()*40,r:.75+Math.random()*1.15,v:.09+Math.random()*.16,a:.14+Math.random()*.2,sway:Math.random()*Math.PI*2}));
  }
  function draw(){
   context.clearRect(0,0,width,height);
