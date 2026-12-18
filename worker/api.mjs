@@ -74,6 +74,19 @@ function studentAction(d,identity,b,now){
   case 'remove':{let m=food();if(m)delete c[m.id];reconcileBundles(d,roll);return {}}
   case 'combo':{const offer=comboCatalog(d).find(x=>x.key===b.key);requireThat(offer,'Combo offer is no longer available.');requireThat(offer.items.every(m=>(c[m.id]||0)+1<=Math.min(m.stock,99)),'Not enough stock for this complete combo.');for(const m of offer.items)c[m.id]=(c[m.id]||0)+1;const list=d.cartBundles[roll],found=list.find(x=>pairKey(x.ids)===offer.key);if(found)found.count++;else list.push({ids:offer.ids,count:1});reconcileBundles(d,roll);return {message:'Combo added · save ₹'+offer.discount}}
   case 'reorder':{const o=orderFor(d,b.number,identity);let added=0;for(const i of o.items){const m=findFood(i.id,d);if(m){const n=Math.max(0,Math.min(i.qty,m.stock-(c[i.id]||0),99-(c[i.id]||0)));if(n){c[i.id]=(c[i.id]||0)+n;added+=n}}}return {added}}
+  case 'chat-book':{
+   requireThat(d.canteenOpen,'The canteen is closed. Please check again when it opens.');
+   requireThat(isOpen(d,now),'On-spot booking is only available during collection hours.');
+   const requestId=str(b.requestId,100);requireThat(/^[a-zA-Z0-9-]{16,100}$/.test(requestId),'Booking request ID is missing.');
+   const existing=d.orders.find(o=>o.roll===roll&&o.requestId===requestId);if(existing)return {number:existing.number,token:existing.token};
+   requireThat(Array.isArray(b.items)&&b.items.length,'Choose at least one food item.');
+   const quantities={};for(const entry of b.items){const id=str(entry?.id,80),qty=Number(entry?.qty);requireThat(id&&int(qty,1,99),'Choose valid quantities.');quantities[id]=(quantities[id]||0)+qty;requireThat(quantities[id]<=99,'Quantity is too large.')}
+   const items=[];for(const [id,qty] of Object.entries(quantities)){const m=findFood(id,d);requireThat(m,'A selected item is no longer available.');requireThat(qty<=m.stock,'Only '+m.stock+' '+m.name+' available.');items.push({id:m.id,name:m.name,price:m.price,qty,prep:m.prep,image:m.image})}
+   const expected=roundMoney(items.reduce((sum,i)=>sum+i.price*i.qty,0));
+   requireThat(Number(b.expectedTotal)===expected,'Prices changed. Review your updated order and confirm again.',409);
+   const n=sequence(d).next;d.next=n+1;const o={number:n,token:token(n),bill:bill(n),roll,student:user.name,items,total:expected,subtotal:expected,discount:0,offerDetails:{bundles:[],specials:[]},created:now,pickup:null,notes:'EGUI conversation order',paymentMethod:'Pay at canteen',paymentStatus:'Unpaid',paidAt:null,status:'waiting',queuedAt:now,reminderEnabled:true,stockReserved:true,prep:Math.max(...items.map(i=>i.prep))+Math.floor(items.reduce((a,i)=>a+i.qty,0)/4),requestId};
+   for(const i of items)findFood(i.id,d).stock-=i.qty;d.orders.push(o);d.carts[roll]={};d.cartBundles[roll]=[];return {number:n,token:o.token}
+  }
   case 'book':{
    const requestId=str(b.requestId,100);requireThat(/^[a-zA-Z0-9-]{16,100}$/.test(requestId),'Booking request ID is missing.');
    const existing=d.orders.find(o=>o.roll===roll&&o.requestId===requestId);if(existing)return {number:existing.number,token:existing.token};

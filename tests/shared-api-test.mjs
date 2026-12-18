@@ -47,6 +47,9 @@ try{
  await action(a,'quantity',{id:'tea',delta:1},400);
  await action(admin,'stock',{id:'tea'});check(food(await state(a),'tea').stock===3,'restock propagates');
  await action(a,'quantity',{id:'tea',delta:1});await action(b,'quantity',{id:'tea',delta:1});
+ let eguiRequest='egui-chat-'+crypto.randomUUID();await action(a,'chat-book',{items:[{id:'idli',qty:2}],expectedTotal:30,requestId:eguiRequest});
+ let eguiState=await state(a);
+ check(eguiState.state.orders.some(o=>o.notes==='EGUI conversation order'&&o.paymentMethod==='Pay at canteen'&&o.total===30),'EGUI chat order saved with counter payment');
  // Slot capacity is respected under simultaneous requests.
  let pickup=Date.parse('2026-12-18T11:15:00+05:30'),p=(t)=>request('/api/action',{action:'book',booking:'later',payment:'counter',slot:pickup,expectedTotal:12,requestId:crypto.randomUUID()},t);
  let both=await Promise.all([p(a),p(b)]),wins=both.filter(x=>x.status===200);check(wins.length===1&&both.some(x=>x.status===400),'simultaneous prebooking enforces shared slot capacity');
