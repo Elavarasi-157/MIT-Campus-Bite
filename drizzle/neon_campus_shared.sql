@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS campus_state (
 
 CREATE TABLE IF NOT EXISTS campus_sessions (
   token_hash TEXT PRIMARY KEY,
-  role TEXT NOT NOT NULL,
+  role TEXT NOT NULL,
   roll TEXT,
   expires_at BIGINT NOT NULL
 );
