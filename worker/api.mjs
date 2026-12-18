@@ -110,6 +110,12 @@ function adminAction(d,identity,b,now){
    Object.assign(m,{name,price:roundMoney(price),stock,prep,category,image,description:str(b.description,200),offer:str(b.offer,60),...nutrition,servingSize:servingSize||null});
    if(b.signature)d.signatureId=m.id;else if(d.signatureId===m.id)d.signatureId=null;
    return {}}
+   case 'menu-remove':{const id=str(b.id,80),m=findFood(id,d);requireThat(m,'Menu item not found.');
+    d.menu=d.menu.filter(x=>x.id!==id);
+    for(const roll of Object.keys(d.carts||{})){if(d.carts[roll])delete d.carts[roll][id]}
+    for(const roll of Object.keys(d.cartBundles||{})){d.cartBundles[roll]=(d.cartBundles[roll]||[]).filter(b=>!Array.isArray(b.ids)||!b.ids.includes(id))}
+    if(d.signatureId===id)d.signatureId=null;
+    return {}}
   case 'stock':{const m=findFood(str(b.id,80),d);requireThat(m,'Item not found.');if(m.stock){m.lastStock=m.stock;m.stock=0}else m.stock=m.lastStock||20;return {}}
   case 'signature':{const m=findFood(str(b.id,80),d);requireThat(m,'Item not found.');d.signatureId=d.signatureId===m.id?null:m.id;return {}}
   case 'payment':{const o=orderFor(d,b.number,identity);requireThat(!paid(o)&&o.status!=='cancelled','Payment is already recorded or order cancelled.');o.paymentStatus='Paid at counter (demo)';o.paidAt=now;return {}}

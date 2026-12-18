@@ -89,6 +89,7 @@ try{
  await action(a,'quantity',{id:'idli',delta:1});let healed=await book(a,15);
  check(healed.result.number===expectedNext,'even a stale stored counter cannot reuse a previously issued token');
  const healedHealth=await request('/api/health');check(healedHealth.queueVersion==='shared-v8'&&healedHealth.queue.lastIssued===healed.result.token,'live health reports canonical server token sequence without personal data');
+ await action(admin,'menu-remove',{id:'tea'});let removed=await state(a);check(!removed.state.menu.some(m=>m.id==='tea'),'removed menu item absent from student state');
  await request('/api/logout',{},admin);check((await state(admin)).status===401,'logout revokes only staff session');
  check((await state(newLogin)).status===200,'separate student session remains active');
  const site=await worker.fetch(new Request('https://test.campus.local/'),{DB});check(site.status===200&&(await site.text()).includes('MIT Campus Bite'),'Worker serves original website HTML');
