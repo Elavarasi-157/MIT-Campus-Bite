@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: mit-campus-bite
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false

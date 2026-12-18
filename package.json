@@ -1,0 +1,1 @@
+{"name":"mit-campus-bite","private":true,"type":"module","scripts":{"build":"node scripts/build-worker.mjs","dev":"node scripts/preview.mjs","start":"node scripts/preview.mjs","test":"node tests/flow-test.cjs && node tests/shared-api-test.mjs && node tests/shared-ui-test.mjs"},"dependencies":{"pg":"^8.23.1"}}

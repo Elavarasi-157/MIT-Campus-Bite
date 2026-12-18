@@ -1,0 +1,188 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> test
+> node tests/flow-test.cjs && node tests/shared-api-test.mjs && node tests/shared-ui-test.mjs
+
+PASS: registration screen
+PASS: dark theme toggle
+PASS: light theme toggle
+PASS: login switch
+PASS: confirm password validation
+PASS: register form persists account
+PASS: invalid login rejected
+PASS: login submit succeeds
+PASS: home navigation renders View today’s menu
+PASS: browser History API was not overwritten
+PASS: menu navigation renders Today’s menu
+PASS: menu URL hash
+PASS: home navigation renders MIT Canteen
+PASS: cart navigation renders Your cart
+PASS: queue navigation renders Live order queue
+PASS: history navigation renders Order history
+PASS: reviews navigation renders Food reviews
+PASS: menu navigation renders Today’s menu
+PASS: home navigation renders View today’s menu
+PASS: menu navigation renders Today’s menu
+PASS: history fallback
+PASS: home navigation renders MIT Canteen
+PASS: exact 46 food items in six categories
+PASS: review controls adjacent to menu items
+PASS: category filter
+PASS: sold-out item disabled
+PASS: menu search
+PASS: cart quantity controls
+PASS: cart total
+PASS: quantity recalculates
+PASS: remove item
+PASS: receipt navigation renders Order receipt
+PASS: first order waits for staff
+PASS: stock reserved durably exactly once
+PASS: receipt details
+PASS: print button
+PASS: receipt download
+PASS: menu displays reduced availability immediately after booking
+PASS: second order waits and reduces stock
+PASS: queue navigation renders Live order queue
+PASS: staff/demo controls removed
+PASS: correct actual queue counts, position and active tokens
+PASS: student booking reminder and token cards
+PASS: reminder disabled
+PASS: reminder enabled
+PASS: invalid staff credentials rejected
+PASS: staff login and dashboard
+PASS: on-spot booking records
+PASS: staff starts preparing
+PASS: elapsed estimate does not mark ready
+PASS: staff marks food ready
+PASS: both tokens await collection
+PASS: daily sales show payments and meals
+PASS: admin can change signature
+PASS: admin offer published
+PASS: collection hours saved
+PASS: pickup slots must be future and within configured hours
+PASS: collection outside operating hours rejected
+PASS: pre-booked collection before the slot rejected
+PASS: admin search filters food cards
+PASS: admin can publish combo packs
+PASS: separate pre-booking page
+PASS: ready reminder emitted
+PASS: ready tokens remain until explicit pickup
+PASS: cash payment not marked paid prematurely
+PASS: ready controls and waiting list
+PASS: opening confirmation does not collect
+PASS: Not yet preserves ready status
+PASS: reviews navigation renders Food reviews
+PASS: only confirmed student token becomes collected
+PASS: write review directly beside item
+PASS: rating and review shown beside product
+PASS: read product review
+PASS: receipt navigation renders Order receipt
+PASS: cart navigation renders Your cart
+PASS: reorder uses stock
+PASS: closed canteen student indicator
+PASS: closed canteen blocks booking and stock deduction
+PASS: prebook slot and reminder
+PASS: scheduled booking reserves stock immediately
+PASS: scheduled booking and reminder visible in queue
+PASS: prebook reminder fires within five minutes
+PASS: cancellation releases stock exactly once
+PASS: legacy unconfirmed pickup restored to ready and unpaid
+PASS: verified pickup retained and old sample tokens removed
+PASS: Apriori computes support, confidence and lift from confirmed real transactions
+PASS: uncollected, unverified and demo transactions excluded
+PASS: personalized preferences differ by student
+PASS: cold-start actual popularity and empty history fallback
+PASS: sample combos stay distinct from real association signals
+PASS: new strong associations create dynamic combos
+PASS: all student homepage discovery sections
+PASS: personalized homepage search suggestions
+PASS: homepage search opens menu with query
+PASS: homepage category navigation
+PASS: one-click combo applies real discounted price without stacking specials
+PASS: cart summary displays actual combo savings
+PASS: daily special applies only to units outside combo
+PASS: removing a combo component releases its bundle discount
+PASS: contextual genuine association offers direct add to cart
+PASS: complement directly added; separate special prices apply
+PASS: checkout persists original price, applied savings and payable total
+PASS: combo checkout deducts both stocks and clears selections
+PASS: receipt shows final discount and amount
+PASS: sold-out combo cannot be partially added
+PASS: current date-specific special price loaded
+PASS: account dropdown
+PASS: logout
+PASS: no delegated click exceptions
+PASS: order and review persist
+ALL INTERACTION REGRESSIONS PASSED
+PASS: database initializes from migration and menu seed
+PASS: anonymous access denied
+PASS: three independent authenticated browser sessions
+PASS: invalid admin login rejected
+PASS: password hashes never exposed in state snapshots
+PASS: student cannot modify admin settings
+PASS: admin cannot modify student cart
+PASS: admin service hours/capacity propagate to both students
+PASS: closed canteen blocks booking and does not reserve stock
+PASS: student order appears at kitchen immediately
+PASS: stock decrements once for both roles
+PASS: other students receive anonymous queue data only
+PASS: admin preparing status visible to student
+PASS: ready state visible across sessions
+PASS: counter payment status synchronized
+PASS: student pickup updates admin
+PASS: verified student review persists and is visible to admin
+PASS: menu price, stock, offer, and signature propagate
+PASS: sold-out toggle propagates
+PASS: restock propagates
+PASS: simultaneous prebooking enforces shared slot capacity
+PASS: prebooking visible at kitchen with exact slot
+PASS: student cancellation releases stock once
+PASS: concurrent stock reservation prevents overselling
+PASS: checkout retry is idempotent
+PASS: admin cancellation synchronizes and releases stock
+PASS: double cancellation does not duplicate stock
+PASS: cart is synchronized across devices for one account
+PASS: server refuses tampered totals
+PASS: discount and simulated payment computed on server
+PASS: new hours reflected in existing student session
+PASS: ready order never auto-collects
+PASS: staff pickup confirmation synced
+PASS: all students and staff see exactly the same token ledger, including cancellations
+PASS: all issued tokens are consecutive and unique; cancelled tokens retain their numbers
+PASS: shared ledger exposes only anonymous token information
+PASS: even a stale stored counter cannot reuse a previously issued token
+PASS: live health reports canonical server token sequence without personal data
+PASS: logout revokes only staff session
+PASS: separate student session remains active
+PASS: Worker serves original website HTML
+PASS: Worker serves real food photos
+ALL SHARED DATABASE INTEGRATION TESTS PASSED
+PASS: separate UI sessions render login
+PASS: server-backed registration navigates to login
+PASS: student login opens full student homepage
+PASS: staff login opens dashboard
+PASS: staff settings form updates student polling state
+PASS: student homepage updates when admin pauses canteen
+PASS: student homepage updates when admin reopens
+PASS: real delegated add-to-cart hits shared server
+PASS: checkout UI renders shared token and receipt
+PASS: admin sees student order without shared localStorage
+PASS: student queue renders staff preparing status
+PASS: ready status and pickup control rendered
+PASS: student pickup navigates to review page
+PASS: student collection disappears from admin pending list
+PASS: edited admin menu visible in student UI
+PASS: sold-out updates existing student menu without reload
+PASS: simultaneous successful orders from distinct logins receive C-002 and C-003
+PASS: student A, student B and admin have identical active queue order
+PASS: both independently rendered queue boards display both tokens
+PASS: each student sees only their own active token highlighted
+PASS: multiple simultaneously preparing tokens stay visible to everyone
+PASS: prebooking continues the same global sequence with C-004
+PASS: other student sees reserved token before its collection window
+PASS: all roles show exactly the same next token
+PASS: cancelled token remains in shared ledger and is never recycled
+PASS: second student has no UI handler errors
+PASS: admin logout leaves student session active
+PASS: no UI delegated handler errors
+ALL TWO-CLIENT UI INTEGRATION TESTS PASSED
