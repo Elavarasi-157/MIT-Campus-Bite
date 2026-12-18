@@ -2,7 +2,7 @@
 // The catalogue and pricing functions above are copied from the existing student app at build time.
 const TIMEZONE='Asia/Kolkata', PREP_UNIT_MS=60000, REMINDER_LEAD_MS=300000;
 const token=n=>'C-'+String(n).padStart(3,'0'),bill=n=>'CB-'+String(n).padStart(6,'0');
-const seed=()=>({users:[],menu:initialMenu.map(x=>({...x})),orders:[],next:1,carts:{},cartBundles:{},menuVersion:2,queueVersion:4,canteenOpen:true,hours:{open:'08:00',close:'17:00',interval:15,capacity:10},signatureId:'pongal',updated:Date.now()});
+const seed=()=>({users:[],menu:initialMenu.map(x=>({...x})),orders:[],next:1,carts:{},cartBundles:{},chats:{},menuVersion:2,queueVersion:4,canteenOpen:true,hours:{open:'08:00',close:'17:00',interval:15,capacity:10},signatureId:'pongal',updated:Date.now()});
 const istDate=t=>new Intl.DateTimeFormat('en-CA',{timeZone:TIMEZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t??Date.now()));
 const istMinutes=t=>{const [h,m]=new Intl.DateTimeFormat('en-GB',{timeZone:TIMEZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t??Date.now())).split(':').map(Number);return h*60+m};
 const minsOf=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m};
@@ -61,7 +61,9 @@ function snapshot(data,identity,version){
   const source={number:o.number,token:o.token,status:o.status,created:o.created,queuedAt:o.queuedAt,pickup:o.pickup,started:o.started,readyAt:o.readyAt,completed:o.completed,collectionConfirmedAt:o.collectionConfirmedAt,prep:o.prep,roll:'__anonymous__',student:'Student',items:o.status==='collected'?o.items.map(i=>({id:i.id,qty:i.qty})):[],itemReviews:o.itemReviews||{}};
   return source;
  });
- return {version,role:identity.role,user:publicUser(self),state:{menu:data.menu,orders,queue:sharedQueue(data,identity),queueMeta:queueMetadata(data),next:sequence(data).next,canteenOpen:data.canteenOpen,hours:data.hours,signatureId:data.signatureId,dailySpecials:data.dailySpecials||{},updated:data.updated,users:self?[publicUser(self)]:[],carts:self?{[self.roll]:data.carts[self.roll]||{}}:{},cartBundles:self?{[self.roll]:data.cartBundles[self.roll]||[]}:{},menuVersion:2,queueVersion:4}};
+ const chats=data.chats||{};
+ const visibleChats=identity.role==='admin'?chats:Object.fromEntries(Object.entries(chats).filter(([number,c])=>c.roll===identity.roll));
+ return {version,role:identity.role,user:publicUser(self),state:{menu:data.menu,orders,queue:sharedQueue(data,identity),queueMeta:queueMetadata(data),next:sequence(data).next,canteenOpen:data.canteenOpen,hours:data.hours,signatureId:data.signatureId,dailySpecials:data.dailySpecials||{},chats:visibleChats,updated:data.updated,users:self?[publicUser(self)]:[],carts:self?{[self.roll]:data.carts[self.roll]||{}}:{},cartBundles:self?{[self.roll]:data.cartBundles[self.roll]||[]}:{},menuVersion:2,queueVersion:4}};
 }
 function orderFor(d,n,identity){const o=d.orders.find(o=>o.number===Number(n));requireThat(o&&(identity.role==='admin'||o.roll===identity.roll),'Order not found.',404);return o}
 function restoreStock(d,o){for(const i of o.items){const m=findFood(i.id,d);if(m)m.stock=Number(m.stock)+Number(i.qty)}}
@@ -104,6 +106,10 @@ function studentAction(d,identity,b,now){
   case 'cancel':{const o=orderFor(d,b.number,identity);requireThat(['waiting','scheduled'].includes(o.status)&&!paid(o),'This order can no longer be cancelled.');o.status='cancelled';restoreStock(d,o);return {}}
   case 'collect':{const o=orderFor(d,b.number,identity);requireThat(o.status==='ready'&&canCollect(d,o,now),'Pickup is not available yet. Check collection hours and slot.');o.status='collected';o.completed=now;o.collectionConfirmedAt=now;o.collectionSource='student';return {}}
   case 'reminder':{const o=orderFor(d,b.number,identity);requireThat(active(o),'This order is no longer active.');o.reminderEnabled=!!b.enabled;if(o.reminderEnabled)delete o.reminderSent;return {}}
+  case 'chat-send':{
+   const number=Number(b.number),o=orderFor(d,number,identity);d.chats??={};const chat=d.chats[number]??={roll:o.roll,token:o.token,messages:[],expectedPickup:null};const text=str(b.text,1000);requireThat(text,'Message cannot be empty.');
+   chat.messages.push({id:crypto.randomUUID(),from:'student',text,created:now,read:false});chat.respondedAt=now;const expectation=str(b.expectedPickup,100);if(expectation)chat.expectedPickup=expectation;d.chats[number]=chat;return {};
+  }
   case 'review':{const o=orderFor(d,b.number,identity),id=str(b.id,80);requireThat(o.status==='collected'&&o.collectionConfirmedAt&&o.items.some(i=>i.id===id)&&int(b.rating,1,5),'Collect this food before reviewing it.');o.itemReviews??={};o.itemReviews[id]={rating:b.rating,comment:str(b.comment,300),created:now};return {}}
   default:throw new HttpError(400,'Unknown student action.');
  }
@@ -130,6 +136,10 @@ function adminAction(d,identity,b,now){
     if(d.signatureId===id)d.signatureId=null;
     return {}}
   case 'stock':{const m=findFood(str(b.id,80),d);requireThat(m,'Item not found.');if(m.stock){m.lastStock=m.stock;m.stock=0}else m.stock=m.lastStock||20;return {}}
+  case 'chat-send':{
+   const number=Number(b.number),o=d.orders.find(x=>x.number===number);requireThat(o,'Order not found.',404);d.chats??={};const chat=d.chats[number]??={roll:o.roll,token:o.token,messages:[],expectedPickup:null};const text=str(b.text,1000);requireThat(text,'Message cannot be empty.');
+   chat.messages.push({id:crypto.randomUUID(),from:'admin',text,created:now,read:false});d.chats[number]=chat;return {};
+  }
   case 'signature':{const m=findFood(str(b.id,80),d);requireThat(m,'Item not found.');d.signatureId=d.signatureId===m.id?null:m.id;return {}}
   case 'payment':{const o=orderFor(d,b.number,identity);requireThat(!paid(o)&&o.status!=='cancelled','Payment is already recorded or order cancelled.');o.paymentStatus='Paid at counter (demo)';o.paidAt=now;return {}}
   case 'status':{const o=orderFor(d,b.number,identity),target=b.status;
@@ -174,6 +184,27 @@ async function handleApi(req,env,path){
  throw new HttpError(404,'Not found.');
 }
 export default {async fetch(req,env){
+ if(req.method==='POST'&&new URL(req.url).pathname==='/.internal/chat-maintenance'){
+  try{
+   const secret=req.headers.get('x-maintenance-secret')||'',requireSecret=env.CHAT_MAINTENANCE_SECRET;
+   if(requireSecret&&secret!==requireSecret)return json({error:'Maintenance authentication failed.'},401);
+   await mutate(env,d=>{
+    d.chats??={};
+    for(const o of d.orders.filter(o=>o.status==='ready'&&o.readyAt)){
+     const chat=d.chats[o.number]??={roll:o.roll,token:o.token,messages:[],expectedPickup:null};
+     d.chats[o.number]=chat;
+     if(chat.respondedAt||o.status==='collected')continue;
+     const age=Date.now()-o.readyAt;
+     const hasFirst=chat.messages.some(m=>m.from==='admin'&&m.kind==='ready-reminder-1');
+     const hasSecond=chat.messages.some(m=>m.from==='admin'&&m.kind==='ready-reminder-2');
+     if(age>=5*60000&&!hasFirst)chat.messages.push({id:crypto.randomUUID(),from:'admin',kind:'ready-reminder-1',text:'Hey! 😊 Your food is ready and waiting for you. When can we expect you to pick it up?',created:Date.now(),read:false});
+     if(age>=15*60000&&!hasSecond&&hasFirst)chat.messages.push({id:crypto.randomUUID(),from:'admin',kind:'ready-reminder-2',text:'Friendly reminder: your ready order is still waiting at the counter. Please let us know when you’ll arrive.',created:Date.now(),read:false});
+    }
+    return {};
+   });
+   return json({ok:true});
+  }catch(err){return json({error:err instanceof HttpError?err.message:'Chat maintenance failed.'},err instanceof HttpError?err.status:503)}
+ }
  try{
   const path=new URL(req.url).pathname;
   if(path.startsWith('/api/'))return await handleApi(req,env,path);

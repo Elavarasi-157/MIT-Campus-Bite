@@ -30,4 +30,8 @@ if(process.env.DATABASE_URL){
  console.log('Campus Bite preview using isolated in-memory SQLite.');
 }
 const argv=process.argv;const port=Number(process.env.PORT||argv[argv.indexOf('--port')+1]||3000)||3000;
+const maintenance=async()=>{
+ try{await worker.fetch(new Request('http://localhost:'+port+'/.internal/chat-maintenance',{method:'POST',headers:{'x-maintenance-secret':process.env.CHAT_MAINTENANCE_SECRET||''}}),{DB})}catch{}
+};
+maintenance();setInterval(maintenance,60*1000);
 http.createServer(async(req,res)=>{try{const chunks=[];for await(const c of req)chunks.push(c);const body=Buffer.concat(chunks);const r=await worker.fetch(new Request('http://localhost:'+port+req.url,{method:req.method,headers:req.headers,...(['GET','HEAD'].includes(req.method)?{}:{body})}),{DB});res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()))}catch(e){res.writeHead(500);res.end('Preview error: '+e.message)}}).listen(port,'0.0.0.0',()=>console.log('Campus Bite test preview on port '+port));
