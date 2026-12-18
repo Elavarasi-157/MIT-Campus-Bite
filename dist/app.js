@@ -192,7 +192,7 @@ function read(){
 }
 function write(d){if(REMOTE)throw Error('Shared records must be updated through the server.');d.updated=Date.now();local.setItem(DB,JSON.stringify(d))}
 let db=read(), user=null, adminMode=!REMOTE&&session.getItem('campusbite:admin')==='yes', page='home', authMode='register', category='All items', search='', calorieFilter='All', homeSearch='', selectedOrder=null, reviewOrder=null, reviewItem=null, reviewRating=0, reviewText='', booking='now', slot='', payment='counter', notes='', profileOpen=false,pendingAction=null;
-let eguiOpen=false,eguiMessages=[{from:'egui',text:"Hey! 👋 I'm EGUI, your MIT Canteen Buddy! Hungry? I'm here to help you find something delicious. What are you craving today?"}],eguiDraft=new Map(),eguiAwaitConfirm=false,eguiTyping=false,eguiRequestId=null;
+let eguiOpen=false,eguiMessages=[{from:'egui',text:"Hey! 👋 I'm EGUI, your MIT Canteen Buddy! Hungry? I'm here to help you find something delicious. What are you craving today?"}],eguiDraft=new Map(),eguiAwaitConfirm=false,eguiTyping=false,eguiRequestId=null,eguiVoiceEnabled=true,eguiListening=false,eguiRecognition=null,eguiLastSpoken='';
 function refresh(){db=read();if(REMOTE){user=remoteIdentity?.user||null;adminMode=remoteIdentity?.role==='admin';return}let s=session.getItem(SESSION);user=db.users.find(u=>u.roll===s)||null}
 refresh();
 const cart=()=>user?(db.carts[user.roll]||{}):{};
@@ -509,8 +509,33 @@ function eguiConfirmOrder(){
  });
 }
 function eguiCards(cards=[]){return cards.length?'<div class="egui-cards">'+cards.filter(m=>m&&m.stock>0).slice(0,6).map(m=>'<article class="egui-card"><img src="assets/'+esc(m.image)+'" alt="'+esc(m.name)+'"><div><strong>'+esc(m.name)+'</strong><span>'+money(m.price)+(m.calories?' · '+m.calories+' kcal est.':'')+'</span><button data-egui-add="'+esc(m.id)+'">Add to order</button></div></article>').join('')+'</div>':''}
-function eguiRenderChat(){const pane=document.getElementById('egui-chat-messages');if(!pane)return;pane.innerHTML=eguiMessages.map(m=>'<div class="egui-message '+m.from+'">'+(m.from==='egui'?'<b>EGUI</b>':'')+'<div>'+m.text+(m.cards?eguiCards(m.cards):'')+'</div></div>').join('')+(eguiTyping?'<div class="egui-message egui typing"><b>EGUI</b><div><span></span><span></span><span></span></div></div>':'');pane.scrollTop=pane.scrollHeight}
-function eguiChat(){if(!eguiOpen)return '';return '<section class="egui-window" aria-label="EGUI chat"><header><div><strong>EGUI</strong><span>Your MIT Canteen Buddy</span></div><button id="egui-close" aria-label="Close EGUI">×</button></header><div class="egui-quick"><button data-egui-quick="Recommend something for me.">Recommend</button><button data-egui-quick="What is available today?">Available</button><button data-egui-quick="Show today\'s specials.">Specials</button><button data-egui-quick="Show combo offers.">Combos</button><button data-egui-quick="Help me place an order.">Place order</button></div><div id="egui-chat-messages" class="egui-messages"></div><form id="egui-form" class="egui-form"><input id="egui-input" aria-label="Message EGUI" autocomplete="off" placeholder="Ask EGUI anything…"><button type="submit">Send</button></form></section>'}
+function eguiPlainText(html){const el=document.createElement('div');el.innerHTML=String(html||'').replace(/<br\s*\/?>/gi,'. ').replace(/<[^>]*>/g,' ');return (el.textContent||'').replace(/\s+/g,' ').trim()}
+function eguiSpeak(text){
+ if(!eguiVoiceEnabled||typeof speechSynthesis==='undefined'||typeof SpeechSynthesisUtterance==='undefined')return;
+ const spoken=eguiPlainText(text);if(!spoken||spoken===eguiLastSpoken)return;
+ eguiLastSpoken=spoken;speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang='en-IN';utterance.rate=.95;utterance.pitch=1;speechSynthesis.speak(utterance);
+}
+function eguiRenderChat(){const pane=document.getElementById('egui-chat-messages');if(!pane)return;pane.innerHTML=eguiMessages.map(m=>'<div class="egui-message '+m.from+'">'+(m.from==='egui'?'<b>EGUI</b>':'')+'<div>'+m.text+(m.cards?eguiCards(m.cards):'')+'</div></div>').join('')+(eguiTyping?'<div class="egui-message egui typing"><b>EGUI</b><div><span></span><span></span><span></span></div></div>':'');pane.scrollTop=pane.scrollHeight;
+ const last=[...eguiMessages].reverse().find(m=>m.from==='egui');if(last)eguiSpeak(last.text);
+}
+function eguiStartListening(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){toast('Voice input is not supported by this browser. Please use Chrome or Edge.');return}
+ if(eguiListening){eguiRecognition?.stop();return}
+ eguiRecognition=new Recognition();eguiRecognition.lang='en-IN';eguiRecognition.interimResults=true;eguiRecognition.continuous=false;
+ eguiRecognition.onstart=()=>{eguiListening=true;const mic=document.getElementById('egui-mic');if(mic){mic.classList.add('listening');mic.textContent='●'}};
+ eguiRecognition.onend=()=>{eguiListening=false;const mic=document.getElementById('egui-mic');if(mic){mic.classList.remove('listening');mic.textContent='🎙'}};
+ eguiRecognition.onerror=e=>{eguiListening=false;toast(e.error==='not-allowed'?'Microphone permission was denied.':'Voice input could not start. Please try again.')};
+ eguiRecognition.onresult=e=>{
+  let transcript='',final=false;
+  for(let i=e.resultIndex;i<e.results.length;i++){transcript+=e.results[i][0].transcript;if(e.results[i].isFinal)final=true}
+  const input=document.getElementById('egui-input');if(input)input.value=transcript;
+  if(final&&transcript.trim()){if(input)input.value='';eguiReply(transcript.trim())}
+ };
+ eguiRecognition.start();
+}
+function eguiChat(){if(!eguiOpen)return '';return '<section class="egui-window" aria-label="EGUI chat"><header><div><strong>EGUI</strong><span>Your MIT Canteen Buddy</span></div><div class="egui-header-actions"><button id="egui-voice-toggle" aria-label="Toggle voice output" title="Toggle voice output">'+(eguiVoiceEnabled?'🔊':'🔇')+'</button><button id="egui-close" aria-label="Close EGUI">×</button></div></header><div class="egui-quick"><button data-egui-quick="Recommend something for me.">Recommend</button><button data-egui-quick="What is available today?">Available</button><button data-egui-quick="Show today\'s specials.">Specials</button><button data-egui-quick="Show combo offers.">Combos</button><button data-egui-quick="Help me place an order.">Place order</button></div><div id="egui-chat-messages" class="egui-messages"></div><form id="egui-form" class="egui-form"><button id="egui-mic" type="button" aria-label="Speak to EGUI" title="Speak to EGUI">🎙</button><input id="egui-input" aria-label="Message EGUI" autocomplete="off" placeholder="Ask EGUI anything…"><button type="submit">Send</button></form></section>'}
 function reviewModal(){let order=getOrder(reviewOrder),item=order?.items.find(i=>i.id===reviewItem);if(!item)return '';return '<div class="review-modal" role="dialog" aria-modal="true" aria-label="Review '+esc(item.name)+'"><div class="panel"><div class="row between"><h3>Review '+esc(item.name)+'</h3><button class="close-modal" data-action="close-review" aria-label="Close">×</button></div><p class="small">Share your experience with this food item.</p><div class="review-stars">'+[1,2,3,4,5].map(n=>'<button type="button" data-star="'+n+'" class="'+(n<=reviewRating?'selected':'')+'" aria-label="'+n+' stars">★</button>').join('')+'</div><form id="review-form"><label for="comment">Your review</label><textarea id="comment" maxlength="300" rows="4" placeholder="How did it taste?">'+esc(reviewText)+'</textarea><button class="btn full" style="margin-top:15px" type="submit" '+(!reviewRating?'disabled':'')+'>Submit review</button></form></div></div>'}
 function orderActionModal(){let o=getOrder(pendingAction?.number);if(!o)return '';let pickup=pendingAction.type==='pickup';return '<div class="review-modal" role="dialog" aria-modal="true" aria-label="'+(pickup?'Confirm pickup':'Cancel order')+'"><div class="panel confirmation-modal"><div class="row between"><h3>'+(pickup?'Have you collected '+o.token+'?':'Cancel '+o.token+'?')+'</h3><button class="close-modal" data-action="close-order-action" aria-label="Close">×</button></div><p>'+(pickup?'Confirm only after you have received your food at the counter. This will mark your order as collected.':'Your reserved food stock will be released and your booking will be cancelled.')+'</p><div class="row wrap"><button class="btn outline" data-action="close-order-action">'+(pickup?'Not yet':'Keep booking')+'</button><button class="btn" data-action="confirm-order-action">'+(pickup?'Yes, collected':'Cancel booking')+'</button></div></div></div>'}
 function render(){applyTheme();document.body.classList.toggle('auth-body',!user&&!adminMode);if(adminMode){app.innerHTML=adminView();return}if(!user){app.innerHTML=auth();return}app.innerHTML=header()+({home:home,menu:menuPage,cart:cartPage,queue:queuePage,history:orderHistoryPage,reviews:reviewsPage,receipt:receiptPage}[page]||home)()+footer()+(pendingAction?orderActionModal():reviewOrder?reviewModal():productModal?productReviews():'')+(user&&!adminMode?'<div class="egui-launcher">'+eguiChat()+'<button id="egui-open" aria-label="Open EGUI">EGUI</button></div>':'');if(eguiOpen)requestAnimationFrame(eguiRenderChat)}
@@ -522,6 +547,8 @@ function handleClick(e){let b=e.target.closest?.('button, a[data-route], a[data-
  if(d.eguiQuick){eguiReply(d.eguiQuick);return}
  if(b.id==='egui-close'){eguiOpen=false;render();return}
  if(b.id==='egui-open'){eguiOpen=true;render();requestAnimationFrame(eguiRenderChat);return}
+ if(b.id==='egui-mic'){eguiStartListening();return}
+ if(b.id==='egui-voice-toggle'){eguiVoiceEnabled=!eguiVoiceEnabled;if(!eguiVoiceEnabled&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();eguiLastSpoken='';render();requestAnimationFrame(eguiRenderChat);return}
  if(b.tagName==='A')e.preventDefault();
  if(REMOTE&&remoteHandleClick(d))return;
  if(adminMode){handleAdminClick(d);return}
