@@ -99,11 +99,15 @@ function adminAction(d,identity,b,now){
  switch(b.action){
   case 'service':d.canteenOpen=!!b.open;return {};
   case 'hours':{const open=str(b.open,5),close=str(b.close,5),interval=Number(b.interval),capacity=Number(b.capacity);requireThat(/^([01]\d|2[0-3]):[0-5]\d$/.test(open)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(close)&&minsOf(close)-minsOf(open)>=interval&&[15,30,60].includes(interval)&&int(capacity,1,100),'Enter valid collection hours and slot capacity.');d.hours={open,close,interval,capacity};return {}}
-  case 'menu-save':{let m=b.id==='new'?null:findFood(str(b.id,80),d);requireThat(m||b.id==='new','Food item not found.');const name=str(b.name,70),price=Number(b.price),stock=Number(b.stock),prep=Number(b.prep),category=str(b.category,80),image=str(b.image,100);requireThat(name&&Number.isFinite(price)&&price>=1&&price<=9999&&int(stock,0,9999)&&int(prep,1,120)&&[...categories.slice(1),...promoCategories].includes(category)&&initialMenu.some(x=>x.image===image),'Enter valid food item details.');
+  case 'menu-save':{let m=b.id==='new'?null:findFood(str(b.id,80),d);requireThat(m||b.id==='new','Food item not found.');const name=str(b.name,70),price=Number(b.price),stock=Number(b.stock),prep=Number(b.prep),category=str(b.category,80),image=str(b.image,100);
+   const nutritionFields=['calories','protein','carbohydrates','fat'];const nutrition={};
+   for(const field of nutritionFields){const raw=b[field];if(raw===undefined||raw===null||String(raw).trim()===''){nutrition[field]=null;continue}const value=Number(raw);requireThat(Number.isFinite(value)&&value>=0&&(field==='calories'?value<=5000:value<=500),'Enter valid nutritional values.');nutrition[field]=roundMoney(value)}
+   const servingSize=str(b.servingSize,60);
+   requireThat(name&&Number.isFinite(price)&&price>=1&&price<=9999&&int(stock,0,9999)&&int(prep,1,120)&&[...categories.slice(1),...promoCategories].includes(category)&&initialMenu.some(x=>x.image===image),'Enter valid food item details.');
    // Don't silently overwrite changed stock while an edit modal is open.
    if(m&&Number.isInteger(b.originalStock)&&m.stock!==b.originalStock&&m.stock!==stock)throw new HttpError(409,'Stock changed while you were editing. Close and reopen the item before saving.');
    if(!m){requireThat(d.menu.length<150,'Menu limit reached.');m={id:'item-'+crypto.randomUUID()};d.menu.push(m)}
-   Object.assign(m,{name,price:roundMoney(price),stock,prep,category,image,description:str(b.description,200),offer:str(b.offer,60)});
+   Object.assign(m,{name,price:roundMoney(price),stock,prep,category,image,description:str(b.description,200),offer:str(b.offer,60),...nutrition,servingSize:servingSize||null});
    if(b.signature)d.signatureId=m.id;else if(d.signatureId===m.id)d.signatureId=null;
    return {}}
   case 'stock':{const m=findFood(str(b.id,80),d);requireThat(m,'Item not found.');if(m.stock){m.lastStock=m.stock;m.stock=0}else m.stock=m.lastStock||20;return {}}

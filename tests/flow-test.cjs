@@ -60,7 +60,7 @@ const test=`
  check(db.menu.find(m=>m.id==='idli').stock===39&&cartCount()===0&&read().menu.find(m=>m.id==='idli').stock===39,'stock reserved durably exactly once');
  check(app.innerHTML.includes('TEST001')&&app.innerHTML.includes('CB-000001')&&app.innerHTML.includes('No extra salt'),'receipt details');
  click({action:'print'});check(stats.printed===1,'print button');
- click({action:'download'});check(stats.downloaded[0]==='CB-000001-receipt.txt','receipt download');
+ check(!app.innerHTML.includes('data-action="download"'),'receipt download removed');
  click({action:'go-menu'});input('menu-search','idli');check(getNode('food-grid').innerHTML.includes('39 left'),'menu displays reduced availability immediately after booking');
  input('menu-search','tea');click({qty:'tea',delta:1},getNode('food-grid').innerHTML);click({route:'cart'});await submit('checkout-form',{booking:'now',payment:'counter',notes:''});check(getOrder(2).status==='waiting'&&getOrder(2).token==='C-002'&&read().menu.find(m=>m.id==='tea').stock===49,'second order waits and reduces stock');
  click({route:'queue'});expectPage('queue','Live order queue');
